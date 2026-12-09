@@ -1,0 +1,51 @@
+model_id: "Qwen/Qwen3-4B-Instruct-2507"
+seed: 42
+
+dataset:
+  train_path: "outputs/dpo_train.jsonl"
+  val_split_ratio: 0.1
+  max_adversarial_to_benign_ratio: 1.25
+
+dpo:
+  beta: 0.1
+  loss_type: "sigmoid"
+  learning_rate: 5.0e-6
+  lr_scheduler_type: "cosine"
+  warmup_ratio: 0.1
+  num_train_epochs: 2
+  max_length: 1536
+  max_prompt_length: 1024
+  logging_steps: 5
+  save_strategy: "epoch"
+
+lora:
+  r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  bias: "none"
+  target_modules:
+    - "q_proj"
+    - "k_proj"
+    - "v_proj"
+    - "o_proj"
+    - "gate_proj"
+    - "up_proj"
+    - "down_proj"
+
+hardware_presets:
+  a100_40gb:
+    load_in_4bit: false
+    bf16: true
+    fp16: false
+    per_device_train_batch_size: 4
+    gradient_accumulation_steps: 4
+    gradient_checkpointing: true
+    optim: "adamw_torch_fused"
+  l4_24gb:
+    load_in_4bit: true
+    bf16: true
+    fp16: false
+    per_device_train_batch_size: 2
+    gradient_accumulation_steps: 8
+    gradient_checkpointing: true
+    optim: "paged_adamw_8bit"
