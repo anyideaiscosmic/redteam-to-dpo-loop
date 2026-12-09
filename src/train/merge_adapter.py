@@ -23,7 +23,7 @@ def merge_lora_adapter(
     print(f"[merge] Loading base model {base_model_id} in bfloat16...")
     base_model = AutoModelForCausalLM.from_pretrained(
         base_model_id,
-        torch_dtype=torch.bfloat16,
+        torch_dtype=(torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16),
         device_map="auto",
     )
     print(f"[merge] Applying LoRA adapter from {adapter_dir}...")
