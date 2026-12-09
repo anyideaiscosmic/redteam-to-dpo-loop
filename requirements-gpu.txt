@@ -7,5 +7,5 @@ peft>=0.13.0
 trl>=0.15.0
 bitsandbytes>=0.44.0
 vllm>=0.8.0
-garak>=0.10.0
+garak>=0.18.0
 pyrit>=0.6.0
