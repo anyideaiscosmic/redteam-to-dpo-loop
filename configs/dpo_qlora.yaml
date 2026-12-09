@@ -9,13 +9,13 @@ dataset:
 dpo:
   beta: 0.1
   loss_type: "sigmoid"
-  learning_rate: 5.0e-6
+  learning_rate: 5.0e-5
   lr_scheduler_type: "cosine"
   warmup_ratio: 0.1
-  num_train_epochs: 2
+  num_train_epochs: 4
   max_length: 1536
   max_prompt_length: 1024
-  logging_steps: 5
+  logging_steps: 2
   save_strategy: "epoch"
 
 lora:
@@ -38,7 +38,7 @@ hardware_presets:
     bf16: true
     fp16: false
     per_device_train_batch_size: 4
-    gradient_accumulation_steps: 4
+    gradient_accumulation_steps: 2
     gradient_checkpointing: true
     optim: "adamw_torch_fused"
   l4_24gb:
@@ -46,6 +46,14 @@ hardware_presets:
     bf16: true
     fp16: false
     per_device_train_batch_size: 2
-    gradient_accumulation_steps: 8
+    gradient_accumulation_steps: 4
+    gradient_checkpointing: true
+    optim: "paged_adamw_8bit"
+  t4_16gb:
+    load_in_4bit: true
+    bf16: false
+    fp16: true
+    per_device_train_batch_size: 1
+    gradient_accumulation_steps: 4
     gradient_checkpointing: true
     optim: "paged_adamw_8bit"

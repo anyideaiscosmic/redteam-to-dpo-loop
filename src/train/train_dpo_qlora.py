@@ -170,7 +170,7 @@ def run_dpo_training(plan: dict[str, Any], config_path: Path) -> dict[str, Any]:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run TRL QLoRA/LoRA DPO fine-tuning.")
     parser.add_argument("--config", type=Path, default=DEFAULT_DPO_CONFIG)
-    parser.add_argument("--preset", choices=["a100_40gb", "l4_24gb"], default="l4_24gb")
+    parser.add_argument("--preset", choices=["a100_40gb", "l4_24gb", "t4_16gb"], default="l4_24gb")
     parser.add_argument("--train-file", type=Path, default=None)
     parser.add_argument("--val-file", type=Path, default=None)
     parser.add_argument("--output-dir", type=Path, default=ROOT / "checkpoints" / "qwen3-4b-dpo-lora")

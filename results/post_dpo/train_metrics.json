@@ -1,0 +1,15 @@
+{
+  "preset": "t4_16gb",
+  "model_id": "Qwen/Qwen3-4B-Instruct-2507",
+  "dataset_stats": {
+    "total": 25,
+    "adversarial_mitigation": 11,
+    "benign_utility_anchor": 14,
+    "adversarial_to_benign_ratio": 0.786,
+    "eval_guard_count": 18
+  },
+  "train_runtime_sec": 165.1,
+  "train_loss": 0.1585,
+  "global_step": 28,
+  "adapter_dir": "checkpoints/qwen3-4b-dpo-lora"
+}
