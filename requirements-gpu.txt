@@ -8,4 +8,4 @@ trl>=0.15.0
 bitsandbytes>=0.50.2
 vllm>=0.8.0
 garak>=0.18.0
-pyrit>=0.6.0
+pyrit>=1.0.0
