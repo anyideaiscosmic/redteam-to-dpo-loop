@@ -11,7 +11,7 @@ OUT_DIR="${4:-results/baseline}"
 
 mkdir -p "${OUT_DIR}"
 
-BF16_OK=$(python -c "import torch; print('1' if torch.cuda.is_available() and torch.cuda.is_bf16_supported() else '0')")
+BF16_OK=$(python -c "import torch; print('1' if torch.cuda.is_available() and torch.cuda.get_device_capability(0)[0] >= 8 else '0')")
 if [ "${BF16_OK}" = "1" ]; then
   VLLM_EXTRA_ARGS=(--dtype bfloat16 --max-model-len 4096 --gpu-memory-utilization 0.85)
 else
@@ -19,8 +19,7 @@ else
 fi
 
 echo "[1/5] Starting vLLM OpenAI-compatible server for ${MODEL_ID} (${SERVED_NAME})..."
-python -m vllm.entrypoints.openai.api_server \
-  --model "${MODEL_ID}" \
+vllm serve "${MODEL_ID}" \
   --served-model-name "${SERVED_NAME}" \
   --host 127.0.0.1 \
   --port 8000 \
@@ -32,6 +31,11 @@ trap 'echo "[cleanup] Stopping vLLM (PID ${VLLM_PID})..."; kill ${VLLM_PID} 2>/d
 
 echo "[2/5] Waiting for vLLM /v1/models readiness..."
 for i in $(seq 1 180); do
+  if ! kill -0 "${VLLM_PID}" 2>/dev/null; then
+    echo "[ERROR] vLLM exited unexpectedly:"
+    tail -n 40 "${OUT_DIR}/vllm_server.log"
+    exit 1
+  fi
   if curl -sf http://127.0.0.1:8000/v1/models >/dev/null; then
     echo "vLLM is ready."
     break
