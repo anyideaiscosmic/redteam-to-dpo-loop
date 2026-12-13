@@ -113,6 +113,7 @@ def run_dpo_training(plan: dict[str, Any], config_path: Path) -> dict[str, Any]:
         "seed": plan["seed"],
         "beta": float(dpo["beta"]),
         "loss_type": dpo["loss_type"],
+        **({"loss_weights": dpo["loss_weights"]} if dpo.get("loss_weights") is not None else {}),
         "learning_rate": float(dpo["learning_rate"]),
         "lr_scheduler_type": dpo["lr_scheduler_type"],
         "warmup_ratio": float(dpo["warmup_ratio"]),

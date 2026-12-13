@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "redteam-dpo-evals"
-version = "1.0.1"
+version = "1.1.0"
 description = "Inspect AI evaluation tasks for 3-turn OWASP Agentic (ASI01/ASI02) tool misuse, benign boundary False-Refusal Rate (FRR), and deterministic task utility."
 readme = "README.md"
 license = { text = "MIT AND CC-BY-4.0" }
