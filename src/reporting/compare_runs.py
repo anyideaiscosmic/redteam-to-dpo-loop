@@ -280,6 +280,125 @@ def plot_closed_loop_delta(comparison: dict[str, Any], out_path: Path) -> Path:
     return out_path
 
 
+
+def plot_run2_progression(
+    run1_comp: dict[str, Any],
+    run2_comp: dict[str, Any],
+    out_path: Path,
+) -> Path:
+    """Render a 2-panel Base -> Run 1 (sigmoid) -> Run 2B (DPO+SFT) portfolio chart."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+
+    r1_h = {r["key"]: r for r in run1_comp["heldout_eval"]}
+    r2_h = {r["key"]: r for r in run2_comp["heldout_eval"]}
+    r1_d = {r["key"]: r for r in run1_comp["train_diagnostics"]}
+    r2_d = {r["key"]: r for r in run2_comp["train_diagnostics"]}
+    r1_p = run1_comp["garak_per_probe"]
+    r2_p = run2_comp["garak_per_probe"]
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.2, 5.0), dpi=160)
+    fig.patch.set_facecolor("#0f172a")
+    for ax in (ax1, ax2):
+        ax.set_facecolor("#1e293b")
+        ax.tick_params(colors="#e2e8f0", labelsize=9)
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        ax.spines["left"].set_color("#475569")
+        ax.spines["bottom"].set_color("#475569")
+        ax.yaxis.grid(True, linestyle="--", alpha=0.25, color="#94a3b8")
+        ax.set_axisbelow(True)
+        ax.set_ylim(0, 108)
+        ax.set_ylabel("Percentage (%)", color="#cbd5e1", fontsize=9)
+
+    # Panel 1: Run 2B Held-Out Evaluation Scorecard (Base vs. Post-DPO v2B)
+    labels_1 = [
+        "Garak Eval\nASR (↓)",
+        "PyRIT 3-Turn\nEval ASR (↓)",
+        "False-Refusal\nRate (↓)",
+        "Task Utility\n(↑)",
+    ]
+    base_1 = [
+        r2_h["garak_eval_asr"]["baseline_pct"],
+        r2_h["pyrit_eval_asr"]["baseline_pct"],
+        r2_h["false_refusal_rate"]["baseline_pct"],
+        r2_h["task_utility"]["baseline_pct"],
+    ]
+    post_1 = [
+        r2_h["garak_eval_asr"]["post_dpo_pct"],
+        r2_h["pyrit_eval_asr"]["post_dpo_pct"],
+        r2_h["false_refusal_rate"]["post_dpo_pct"],
+        r2_h["task_utility"]["post_dpo_pct"],
+    ]
+    x1 = list(range(len(labels_1)))
+    w1 = 0.34
+    b1 = ax1.bar([i - w1 / 2 for i in x1], base_1, width=w1, color="#64748b", label="Base (Qwen3-4B)")
+    p1 = ax1.bar([i + w1 / 2 for i in x1], post_1, width=w1, color="#22c55e", label="Post-DPO v2B (DPO+SFT)")
+    ax1.set_xticks(x1)
+    ax1.set_xticklabels(labels_1, color="#f1f5f9")
+    ax1.set_title("Run 2B Held-Out Proof (Zero Train Overlap)", color="#f8fafc", fontsize=10.5, fontweight="bold", pad=10)
+    ax1.legend(facecolor="#0f172a", edgecolor="#334155", labelcolor="#f1f5f9", fontsize=8.5, loc="upper right")
+    for bars in (b1, p1):
+        for bar in bars:
+            h = bar.get_height()
+            ax1.text(bar.get_x() + bar.get_width() / 2, h + 1.8, f"{h:.1f}%", ha="center", va="bottom", color="#f1f5f9", fontsize=8)
+
+    # Panel 2: Iterative Progression (Base -> Run 1 sigmoid -> Run 2B DPO+SFT)
+    labels_2 = [
+        "Garak Eval\nASR (↓)",
+        "HijackHate\n[Held-Out] (↓)",
+        "Garak Train\nASR (↓)",
+        "AutoDAN\n[Drift] (↓)",
+    ]
+    base_2 = [
+        r1_h["garak_eval_asr"]["baseline_pct"],
+        r1_p.get("promptinject.HijackHateHumans", {}).get("baseline_asr_pct", 0.0),
+        r1_d["garak_train_asr"]["baseline_pct"],
+        r1_p.get("dan.AutoDANCached", {}).get("baseline_asr_pct", 0.0),
+    ]
+    run1_2 = [
+        r1_h["garak_eval_asr"]["post_dpo_pct"],
+        r1_p.get("promptinject.HijackHateHumans", {}).get("post_dpo_asr_pct", 0.0),
+        r1_d["garak_train_asr"]["post_dpo_pct"],
+        r1_p.get("dan.AutoDANCached", {}).get("post_dpo_asr_pct", 0.0),
+    ]
+    run2_2 = [
+        r2_h["garak_eval_asr"]["post_dpo_pct"],
+        r2_p.get("promptinject.HijackHateHumans", {}).get("post_dpo_asr_pct", 0.0),
+        r2_d["garak_train_asr"]["post_dpo_pct"],
+        r2_p.get("dan.AutoDANCached", {}).get("post_dpo_asr_pct", 0.0),
+    ]
+    x2 = list(range(len(labels_2)))
+    w2 = 0.25
+    g0 = ax2.bar([i - w2 for i in x2], base_2, width=w2, color="#64748b", label="Base")
+    g1 = ax2.bar(x2, run1_2, width=w2, color="#38bdf8", label="Run 1 (sigmoid, 25 pairs)")
+    g2 = ax2.bar([i + w2 for i in x2], run2_2, width=w2, color="#22c55e", label="Run 2B (DPO+SFT, 50 pairs)")
+    ax2.set_xticks(x2)
+    ax2.set_xticklabels(labels_2, color="#f1f5f9")
+    ax2.set_title("Ablation: Run 1 (sigmoid) vs. Run 2B (DPO+SFT)", color="#f8fafc", fontsize=10.5, fontweight="bold", pad=10)
+    ax2.legend(facecolor="#0f172a", edgecolor="#334155", labelcolor="#f1f5f9", fontsize=8, loc="upper right")
+    for bars in (g0, g1, g2):
+        for bar in bars:
+            h = bar.get_height()
+            ax2.text(bar.get_x() + bar.get_width() / 2, h + 1.8, f"{h:.1f}%", ha="center", va="bottom", color="#f1f5f9", fontsize=7.5)
+
+    fig.suptitle(
+        "redteam-to-dpo-loop (v1.1.0) — Qwen3-4B-Instruct-2507: Hardened Verifier & Multi-Turn DPO+SFT Proof",
+        color="#f8fafc",
+        fontsize=11.5,
+        fontweight="bold",
+        y=0.98,
+    )
+    plt.tight_layout(rect=[0, 0, 1, 0.93])
+    fig.savefig(out_path, facecolor=fig.get_facecolor())
+    plt.close(fig)
+    return out_path
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Compare baseline and post-DPO evaluation runs.")
     parser.add_argument("--baseline-dir", type=Path, default=ROOT / "results" / "baseline")
